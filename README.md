@@ -43,3 +43,52 @@ This tool automates the process of extracting high-yield concepts from lecture s
 1.  **Prepare Files**
     Place your lecture slides (`.pptx`), documents (`.pdf`), or raw notes (`.txt`) into the `Presentations` folder.
 
+2.  **Run the Tool**
+    Execute the main script from your terminal:
+    ```bash
+    python main.py
+    ```
+
+3.  **Select Card Type**
+    Choose between Cloze deletion cards or Basic (front/back) cards.
+
+4.  **Select Thinking Mode (Optional)**
+    Optionally enable DeepSeek thinking mode for enhanced card generation. The tool will display an estimated cost before processing.
+
+5.  **Select Files**
+    The CLI will list all available files. Enter the index number of the file you wish to process. You can select multiple files by separating them with commas (e.g., `1, 3, 5`).
+
+6.  **Import to Anki**
+    The generated files will be saved in the `Output` folder as CSVs.
+    * Open Anki.
+    * Go to **File -> Import**.
+    * Select the generated `.csv` file.
+    * Ensure the Note Type matches your selection (**Cloze** or **Basic**).
+
+## Outputs
+
+All generated files are automatically saved in a folder named `Output`.
+
+* **File Naming:** If you process `Biology_Lecture_1.pdf`, the output will be `Biology_Lecture_1_cards.csv`.
+* **Format:** The files are standard CSVs with a single column containing the card content.
+
+**Example Content (Cloze):**
+```text
+The {{c1::mitochondria}} is known as the powerhouse of the cell.
+In Python, the {{c1::def}} keyword is used to define a function.
+The {{c1::Treaty of Versailles}} was signed in {{c2::1919}}.
+
+**Example Content (Basic):**
+```text
+What is the powerhouse of the cell?	The mitochondria
+What keyword is used to define a function in Python?	def
+When was the Treaty of Versailles signed?	1919
+```
+
+## Features
+
+* **Card Type Selection:** Choose between Cloze deletion or Basic (front/back) card formats
+* **DeepSeek Thinking Mode:** Optional enhanced generation mode with cost estimation
+* **Batch Processing:** Process multiple files in a single run
+* **Multiple File Formats:** Supports PDF, PPTX, and TXT files
+
