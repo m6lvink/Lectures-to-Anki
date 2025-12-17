@@ -40,3 +40,50 @@ def stripMarkdownFences(text):
     cleaned = re.sub(pattern, '', text, flags=re.MULTILINE)
     return cleaned.strip()
 
+def generateAnkiCards(rawText, apiKey, cardType="Cloze", useThinking=False, client=None, maxRetries=3):
+    systemPrompt = getSystemPrompt(cardType)
+    userMessage = "Here is the material: \n" + rawText
+    modelName = "deepseek-reasoner" if useThinking else "deepseek-chat"
+    
+    generatedContent = None
+    isSuccess = False
+    
+    for attempt in range(maxRetries):
+        try:
+            responseObj = client.chat.completions.create(
+                model=modelName,
+                messages=[
+                    {"role": "system", "content": systemPrompt},
+                    {"role": "user", "content": userMessage}
+                ],
+                stream=False
+            )
+            
+            generatedContent = responseObj.choices[0].message.content
+            generatedContent = stripMarkdownFences(generatedContent)
+            isSuccess = True
+            break
+            
+        except KeyboardInterrupt:
+            print("\nCancelled by user.")
+            return (False, None)
+            
+        except Exception as errorObj:
+            errStr = str(errorObj).lower()
+            isTimeout = "timeout" in errStr or "timed out" in errStr
+            
+            if attempt < maxRetries - 1:
+                waitTime = 2 ** (attempt + 1)
+                if isTimeout:
+                    print(f"Timeout - retrying in {waitTime}s...")
+                else:
+                    print(f"Error - retry {attempt + 1}/{maxRetries} in {waitTime}s...")
+                time.sleep(waitTime)
+            else:
+                if isTimeout:
+                    print(f"Request timed out after {maxRetries} attempts.")
+                else:
+                    print(f"Failed after {maxRetries} attempts: {errorObj}")
+                isSuccess = False
+
+    return (isSuccess, generatedContent)
