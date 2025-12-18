@@ -58,4 +58,62 @@ def parseUserSelection(inputString, totalCount):
         if part.isdigit():
             idx = int(part) - 1
             if 0 <= idx < totalCount and idx not in seen:
-                pass
+                seen.add(idx)
+                result.append(idx)
+    
+    return result
+
+def chunkText(text, maxWords=800):
+    sentences = re.split(r'(?<=[.!?])\s+', text)
+    
+    chunks = []
+    currentChunk = []
+    currentWordCount = 0
+    
+    for sentence in sentences:
+        sentenceWords = sentence.split()
+        sentenceLen = len(sentenceWords)
+        
+        if currentWordCount + sentenceLen > maxWords and currentChunk:
+            chunks.append(" ".join(currentChunk))
+            currentChunk = []
+            currentWordCount = 0
+        
+        currentChunk.append(sentence)
+        currentWordCount += sentenceLen
+    
+    if currentChunk:
+        chunks.append(" ".join(currentChunk))
+    
+    return chunks if chunks else [""]
+
+def saveCombinedCsv(allCardsData, cardType, outputFileName="combined_cards.csv"):
+    targetFolder = ensureOutputFolder()
+    outputPath = os.path.join(targetFolder, outputFileName)
+    
+    try:
+        with open(outputPath, mode='w', newline='', encoding='utf-8-sig') as fileObj:
+            csvWriter = csv.writer(fileObj)
+            
+            for fileName, cardContent in allCardsData:
+                tag = os.path.splitext(fileName)[0]
+                
+                for line in cardContent.split("\n"):
+                    line = line.strip()
+                    if not line:
+                        continue
+                        
+                    if cardType == "Cloze":
+                        csvWriter.writerow([line, tag])
+                    else:
+                        parts = line.split("\t", 1)
+                        front = parts[0]
+                        back = parts[1] if len(parts) > 1 else ""
+                        csvWriter.writerow([front, back, tag])
+        
+        print(f"Saved: {outputPath}")
+        return True
+        
+    except Exception as e:
+        print(f"Write Error: {e}")
+        return False
