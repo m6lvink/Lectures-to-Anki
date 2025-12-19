@@ -55,4 +55,50 @@ def extractTextsFromFiles(folder, files, indices):
     return texts, names
 
 def showCostEstimate(texts):
-    pass
+    totalIn, totalOut = 0, 0
+    for t in texts:
+        inp, out = api_handler.estimateTokensFromText(t)
+        totalIn += inp
+        totalOut += out
+    
+    regCost = api_handler.estimateCost(totalIn, totalOut, False)
+    thinkCost = api_handler.estimateCost(totalIn, totalOut, True)
+    
+    print(f"\n--- Estimated Cost ---")
+    print(f"Regular mode: ${regCost:.4f}")
+    print(f"Thinking mode: ${thinkCost:.4f}")
+
+def processFiles(texts, names, cardType, useThinking, outputMode, client):
+    from openai import OpenAI
+    import httpx
+    
+    allCards = []
+    
+    for text, name in zip(texts, names):
+        print(f"\nGenerating cards: {name}")
+        chunks = data_utils.chunkText(text, maxWords=800)
+        update, stop, thread = progress_bar.startProgressBar(len(chunks))
+        pieces = []
+
+        for i, chunk in enumerate(chunks):
+            ok, cards = api_handler.generateAnkiCards(chunk, None, cardType, useThinking, client)
+            update(i + 1)
+            if ok and cards:
+                pieces.append(cards)
+
+        stop.set()
+        thread.join()
+
+        if pieces:
+            combined = "\n".join(pieces)
+            if outputMode == "separate":
+                data_utils.saveToCsv(combined, name, cardType)
+            else:
+                allCards.append((name, combined))
+        else:
+            print(f"No cards generated for {name}")
+    
+    if outputMode == "combined" and allCards:
+        print("\nSaving combined output...")
+        data_utils.saveCombinedCsv(allCards, cardType)
+
