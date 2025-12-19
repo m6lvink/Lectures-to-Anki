@@ -102,3 +102,76 @@ def processFiles(texts, names, cardType, useThinking, outputMode, client):
         print("\nSaving combined output...")
         data_utils.saveCombinedCsv(allCards, cardType)
 
+def parseArgs():
+    parser = argparse.ArgumentParser(description="Convert lecture materials to Anki flashcards")
+    parser.add_argument("-f", "--folder", default="Presentations", help="Input folder path")
+    parser.add_argument("-t", "--type", choices=["cloze", "basic"], help="Card type (skip prompt)")
+    parser.add_argument("-m", "--mode", choices=["regular", "thinking"], help="API mode (skip prompt)")
+    parser.add_argument("-o", "--output", choices=["separate", "combined"], help="Output mode (skip prompt)")
+    parser.add_argument("-a", "--all", action="store_true", help="Process all files without selection")
+    return parser.parse_args()
+
+def main():
+    args = parseArgs()
+    
+    apiKey = config_utils.loadApiKey()
+    if not apiKey:
+        print("Error: API key required.")
+        return
+
+    files = getValidFiles(args.folder)
+    if not files:
+        print(f"No supported files in '{args.folder}'")
+        return
+
+    if args.all:
+        indices = list(range(len(files)))
+        print(f"Processing all {len(files)} file(s)...")
+    else:
+        displayFileMenu(files)
+        print("Select files: 1 | 1,3,5 | 1-5 | 1-3,7")
+        userInput = input("Selection [all]: ").strip()
+        
+        if not userInput:
+            indices = list(range(len(files)))
+        else:
+            indices = data_utils.parseUserSelection(userInput, len(files))
+        
+        if not indices:
+            print("No valid selection.")
+            return
+
+    print(f"\nExtracting text from {len(indices)} file(s)...")
+    texts, names = extractTextsFromFiles(args.folder, files, indices)
+    
+    if not texts:
+        print("No content extracted.")
+        return
+
+    showCostEstimate(texts)
+    print()
+
+    cardType = args.type.capitalize() if args.type else ui_utils.selectCardType()
+    useThinking = (args.mode == "thinking") if args.mode else ui_utils.selectThinkingMode()
+    
+    if len(texts) > 1:
+        outputMode = args.output if args.output else ui_utils.selectOutputMode()
+    else:
+        outputMode = "separate"
+
+    from openai import OpenAI
+    import httpx
+    
+    timeout = 600.0 if useThinking else 120.0
+    httpClient = httpx.Client(timeout=timeout)
+    client = OpenAI(api_key=apiKey, base_url="https://api.deepseek.com", http_client=httpClient)
+    
+    try:
+        processFiles(texts, names, cardType, useThinking, outputMode, client)
+    finally:
+        httpClient.close()
+    
+    print("\n--- Complete ---")
+
+if __name__ == "__main__":
+    main()
